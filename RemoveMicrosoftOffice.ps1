@@ -58,8 +58,8 @@
 
     Matches inside program, system and AppData locations are deleted. Matches
     inside personal folders are only listed in the report unless
-    -IncludePersonalFiles is given. Outlook data files (.pst / .ost) are never
-    touched - your mail archives are left where they are.
+    -IncludePersonalFiles is given. Outlook's data folders (where .pst / .ost
+    files live) are not touched - your mail archives stay where they are.
 
     Locked files are queued for deletion at the next reboot. A transcript and a
     report are written to %TEMP% (the paths are printed at the end).
@@ -170,10 +170,10 @@ $C2RRx = '(?i)OfficeClickToRun\.exe'
 $OfficePathRx = '(?i)\\(Microsoft Office|Microsoft Shared\\(ClickToRun|OFFICE1[0-9]|Office1[0-9]|OFFICE12|OFFICE11)|Microsoft\\(ClickToRun|Office|OfficeSoftwareProtectionPlatform)|ClickToRun|OfficeSoftwareProtectionPlatform)(\\|$)'
 
 # Executable leaf names that are Office's.
-$OfficeExeRx = '(?i)^(winword|excel|powerpnt|msaccess|outlook|mspub|onenote|onenotem|onenoteim|visio|winproj|ois|graph|msoia|msouc|msoev|officeclicktorun|officec2rclient|officec2rclienthandler|appvlp|appvlp64|sdxhelper|clview|integratedoffice|integrator|firstrun2|msosync|groove|lync|lyncutil|uccapi|msqry32|dbmgr)\.exe$'
+$OfficeExeRx = '(?i)^(winword|excel|powerpnt|msaccess|outlook|mspub|onenote|onenotem|visio|winproj|msoia|msouc|msosync|officeclicktorun|officec2rclient|appvlp|sdxhelper|integratedoffice|lync)\.exe$'
 
 # Running-process names that are Office's (path check catches the rest).
-$OfficeProcRx = '(?i)^(winword|excel|powerpnt|msaccess|outlook|mspub|onenote|onenotem|onenoteim|visio|winproj|ois|graph|msoia|msouc|officeclicktorun|officec2rclient|appvlp|sdxhelper|clview|integratedoffice|msosync|groove|lync|ucmapi)$'
+$OfficeProcRx = '(?i)^(winword|excel|powerpnt|msaccess|outlook|mspub|onenote|onenotem|visio|winproj|msoia|msouc|msosync|officeclicktorun|officec2rclient|appvlp|sdxhelper|integratedoffice|lync)$'
 
 # Service names that are Office's.
 $OfficeSvcRx = '(?i)^(ClickToRunSvc|ose|ose64|OfficeSvc|OfficeClickToRun|C2RSvc)$'
@@ -1022,7 +1022,6 @@ function Test-SweepHit {
     param([string]$FullName, [string]$Leaf, [bool]$IsDir)
     if (($FullName.TrimEnd('\') + '\') -match $OfficePathRx) { return $true }
     if ($Leaf -match $SweepLeafRx) { return $true }
-    if (-not $IsDir -and $Leaf -match $OfficeExeRx) { return $true }
     return $false
 }
 
@@ -1109,7 +1108,7 @@ try {
         Write-Host 'proofing packs) and deletes its files, settings and registry entries for every' -ForegroundColor Yellow
         Write-Host 'user on this PC. Save your work and close all Office apps first.' -ForegroundColor Yellow
         Write-Host 'Windows, Edge, OneDrive and the standalone Teams app are NOT touched.' -ForegroundColor Gray
-        Write-Host 'Outlook data files (.pst / .ost) are left alone.' -ForegroundColor Gray
+        Write-Host 'Outlook data folders (.pst / .ost) are left alone.' -ForegroundColor Gray
         if ($IncludePersonalFiles) { Write-Host '-IncludePersonalFiles: Office files in Documents/Desktop/other drives will be DELETED too.' -ForegroundColor Red }
         $confirm = Read-Host 'Type YES to continue'
         if ($confirm -cne 'YES') { Write-Host 'Aborted - nothing was changed.' -ForegroundColor Green; return }
@@ -1331,7 +1330,7 @@ try {
     foreach ($line in @(cmdkey.exe /list 2>$null)) {
         if ($line -match '^\s*Target:\s*(.+)$') {
             $tgt = $Matches[1].Trim()
-            if ($tgt -match '(?i)(MicrosoftOffice1[0-9]_Data|msteams_adalsso|Office1[0-9]_|SSPI:|MicrosoftOffice)') { $creds += $tgt }
+            if ($tgt -match '(?i)MicrosoftOffice') { $creds += $tgt }
         }
     }
     if (-not $creds.Count) { Write-Info 'none' }
